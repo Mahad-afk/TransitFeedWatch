@@ -1,0 +1,114 @@
+[
+  {
+    "observed_at": 1797519600,
+    "feed": {
+      "header": {
+        "gtfsRealtimeVersion": "2.0",
+        "incrementality": "FULL_DATASET",
+        "timestamp": "1797519595"
+      },
+      "entity": [
+        {
+          "id": "A",
+          "vehicle": {
+            "timestamp": "1797519500"
+          }
+        },
+        {
+          "id": "B",
+          "vehicle": {
+            "timestamp": "1797519590"
+          }
+        },
+        {
+          "id": "C",
+          "vehicle": {}
+        }
+      ]
+    }
+  },
+  {
+    "observed_at": 1797519615,
+    "feed": {
+      "header": {
+        "gtfsRealtimeVersion": "2.0",
+        "incrementality": "FULL_DATASET",
+        "timestamp": "1797519610"
+      },
+      "entity": [
+        {
+          "id": "A",
+          "vehicle": {
+            "timestamp": "1797519500"
+          }
+        },
+        {
+          "id": "B",
+          "vehicle": {
+            "timestamp": "1797519605"
+          }
+        },
+        {
+          "id": "C",
+          "vehicle": {}
+        }
+      ]
+    }
+  },
+  {
+    "observed_at": 1797519615,
+    "feed": {
+      "header": {
+        "gtfsRealtimeVersion": "2.0",
+        "incrementality": "FULL_DATASET",
+        "timestamp": "1797519610"
+      },
+      "entity": [
+        {
+          "id": "A",
+          "vehicle": {
+            "timestamp": "1797519500"
+          }
+        },
+        {
+          "id": "B",
+          "vehicle": {
+            "timestamp": "1797519605"
+          }
+        },
+        {
+          "id": "C",
+          "vehicle": {}
+        }
+      ]
+    }
+  },
+  {
+    "observed_at": 1797519630,
+    "feed": {
+      "header": {
+        "gtfsRealtimeVersion": "2.0",
+        "incrementality": "FULL_DATASET",
+        "timestamp": "1797519625"
+      },
+      "entity": [
+        {
+          "id": "A",
+          "vehicle": {
+            "timestamp": "1797519625"
+          }
+        },
+        {
+          "id": "B",
+          "vehicle": {
+            "timestamp": "1797519620"
+          }
+        },
+        {
+          "id": "C",
+          "vehicle": {}
+        }
+      ]
+    }
+  }
+]
