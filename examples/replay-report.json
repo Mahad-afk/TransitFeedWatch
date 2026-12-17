@@ -1,0 +1,127 @@
+{
+  "incidents": [
+    {
+      "closed_at": 1797519630,
+      "entity_id": "A",
+      "incident_id": "I0001",
+      "last_stale_at": 1797519615,
+      "observed_span_seconds": 30,
+      "opened_at": 1797519600,
+      "stale_observations": 2
+    }
+  ],
+  "schema_version": 1,
+  "snapshots": [
+    {
+      "header": {
+        "age_seconds": 5,
+        "reason": null,
+        "status": "fresh",
+        "timestamp": 1797519595
+      },
+      "observed_at": 1797519600,
+      "open_incident_entities_not_seen": [],
+      "vehicles": [
+        {
+          "age_seconds": 100,
+          "entity_id": "A",
+          "reason": null,
+          "status": "stale",
+          "timestamp": 1797519500
+        },
+        {
+          "age_seconds": 10,
+          "entity_id": "B",
+          "reason": null,
+          "status": "fresh",
+          "timestamp": 1797519590
+        },
+        {
+          "age_seconds": null,
+          "entity_id": "C",
+          "reason": "missing_timestamp",
+          "status": "unknown",
+          "timestamp": null
+        }
+      ]
+    },
+    {
+      "header": {
+        "age_seconds": 5,
+        "reason": null,
+        "status": "fresh",
+        "timestamp": 1797519610
+      },
+      "observed_at": 1797519615,
+      "open_incident_entities_not_seen": [],
+      "vehicles": [
+        {
+          "age_seconds": 115,
+          "entity_id": "A",
+          "reason": null,
+          "status": "stale",
+          "timestamp": 1797519500
+        },
+        {
+          "age_seconds": 10,
+          "entity_id": "B",
+          "reason": null,
+          "status": "fresh",
+          "timestamp": 1797519605
+        },
+        {
+          "age_seconds": null,
+          "entity_id": "C",
+          "reason": "missing_timestamp",
+          "status": "unknown",
+          "timestamp": null
+        }
+      ]
+    },
+    {
+      "header": {
+        "age_seconds": 5,
+        "reason": null,
+        "status": "fresh",
+        "timestamp": 1797519625
+      },
+      "observed_at": 1797519630,
+      "open_incident_entities_not_seen": [],
+      "vehicles": [
+        {
+          "age_seconds": 5,
+          "entity_id": "A",
+          "reason": null,
+          "status": "fresh",
+          "timestamp": 1797519625
+        },
+        {
+          "age_seconds": 10,
+          "entity_id": "B",
+          "reason": null,
+          "status": "fresh",
+          "timestamp": 1797519620
+        },
+        {
+          "age_seconds": null,
+          "entity_id": "C",
+          "reason": "missing_timestamp",
+          "status": "unknown",
+          "timestamp": null
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "baseline_stale_vehicle_flags": 2,
+    "duplicate_captures_ignored": 1,
+    "incidents_closed": 1,
+    "incidents_opened": 1,
+    "incidents_still_open": 0,
+    "unique_captures": 3
+  },
+  "thresholds_seconds": {
+    "header_operational": 30,
+    "vehicle": 90
+  }
+}
