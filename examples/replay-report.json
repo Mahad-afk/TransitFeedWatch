@@ -10,7 +10,7 @@
       "stale_observations": 2
     }
   ],
-  "schema_version": 1,
+  "schema_version": 2,
   "snapshots": [
     {
       "header": {
@@ -118,6 +118,7 @@
     "incidents_closed": 1,
     "incidents_opened": 1,
     "incidents_still_open": 0,
+    "timestamp_regressions": 0,
     "unique_captures": 3
   },
   "thresholds_seconds": {

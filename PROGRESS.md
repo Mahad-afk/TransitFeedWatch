@@ -12,3 +12,9 @@
 - Acceptance: both encodings produce an identical report; malformed/truncated or incomplete messages fail without a partial report; missing vehicle timestamps remain unknown; duplicate/differential/deleted/mixed known entity cases retain the existing safety rules.
 - Local Python 3.12.16 with gtfs-realtime-bindings 2.0.0 / protobuf 6.33.5: 30 tests passed, including 12 actual binary cases; compilation and deterministic fixture/report comparisons passed. Remote CI pending. No live feed, container, real-user trial or full conformance validation.
 - Next: verify PR and main CI, add timestamp-regression evidence and bounded persistence without polling a feed before its rights are established.
+
+## 2026-12-20 — catch-up: durable history, regression signals, container delivery
+- Verified PR #2 merged main 4a5711b and exact main CI 50635812631 passed. No open work competed with this slice.
+- Acceptance: a backwards source timestamp is explicit uncertainty without spurious opening/recovery; split imports and fresh processes reproduce the unique-capture timeline; repeating a batch writes nothing and conflicts/bounds fail atomically; a non-root offline Docker smoke and critical Trivy gate must pass before SHA-tagged publication of the exact image.
+- Implemented schema-2 regression evidence and bounded single-feed SQLite journal; retained prior replay and binary fixture parity. Added 18 tests for clock, history, CLI and failure modes (48 total). Local Python 3.12.16: all tests, Ruff F/E9, compileall, deterministic fixture/report comparisons, Bash syntax passed. No local Docker runtime. CI gates pending; no live feed or pilot.
+- Branch feature/durable-history: verify CI and image identity before merging, then main CI and GHCR publication. Next: authorized feed discovery and bounded evaluation; no new product until this delivery gate is complete.

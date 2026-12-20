@@ -57,6 +57,18 @@ def freshness(timestamp: int | None, at: int, maximum: int) -> dict[str, Any]:
     return {"status": "stale" if age > maximum else "fresh", "reason": None, "age_seconds": age}
 
 
+def observed_freshness(timestamp: int | None, at: int, maximum: int,
+                       previous: int | None) -> tuple[dict[str, Any], int | None]:
+    result = freshness(timestamp, at, maximum)
+    if result["status"] == "unknown":
+        return result, previous
+    # A regressed source clock is evidence of uncertainty, not recovery.
+    if previous is not None and timestamp < previous:
+        return {"status": "unknown", "reason": "timestamp_regression",
+                "age_seconds": result["age_seconds"], "previous_max_timestamp": previous}, previous
+    return result, timestamp
+
+
 def normalize_capture(raw: Any) -> tuple[int, int | None, tuple[tuple[str, int | None], ...]]:
     capture = obj(raw, "capture")
     at = epoch(capture.get("observed_at"), "observed_at")
@@ -94,6 +106,9 @@ def replay(captures: Any) -> dict[str, Any]:
     active: dict[str, dict[str, Any]] = {}
     prior_capture: int | None = None
     stale_flags = 0
+    vehicle_high_water: dict[str, int] = {}
+    header_high_water: int | None = None
+    regressions = 0
     duplicates = 0
     for index, raw in enumerate(captures, 1):
         try:
@@ -114,10 +129,16 @@ def replay(captures: Any) -> dict[str, Any]:
 
         observations = []
         for identifier, timestamp in vehicles:
-            result = freshness(timestamp, at, VEHICLE_MAX_AGE)
+            baseline = freshness(timestamp, at, VEHICLE_MAX_AGE)
+            stale_flags += baseline["status"] == "stale"
+            result, high_water = observed_freshness(
+                timestamp, at, VEHICLE_MAX_AGE, vehicle_high_water.get(identifier)
+            )
+            if high_water is not None:
+                vehicle_high_water[identifier] = high_water
+            regressions += result["reason"] == "timestamp_regression"
             observations.append({"entity_id": identifier, "timestamp": timestamp, **result})
             if result["status"] == "stale":
-                stale_flags += 1
                 if identifier not in active:
                     incident = {
                         "incident_id": f"I{len(incidents) + 1:04d}",
@@ -138,14 +159,18 @@ def replay(captures: Any) -> dict[str, Any]:
                 incident["closed_at"] = at
                 incident["observed_span_seconds"] = at - incident["opened_at"]
         present = {identifier for identifier, _ in vehicles}
+        header_result, header_high_water = observed_freshness(
+            header_ts, at, HEADER_MAX_AGE, header_high_water
+        )
+        regressions += header_result["reason"] == "timestamp_regression"
         snapshots.append({
             "observed_at": at,
-            "header": {"timestamp": header_ts, **freshness(header_ts, at, HEADER_MAX_AGE)},
+            "header": {"timestamp": header_ts, **header_result},
             "vehicles": observations,
             "open_incident_entities_not_seen": sorted(active.keys() - present),
         })
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "thresholds_seconds": {"vehicle": VEHICLE_MAX_AGE, "header_operational": HEADER_MAX_AGE},
         "snapshots": snapshots,
         "incidents": incidents,
@@ -153,6 +178,7 @@ def replay(captures: Any) -> dict[str, Any]:
             "unique_captures": len(snapshots),
             "duplicate_captures_ignored": duplicates,
             "baseline_stale_vehicle_flags": stale_flags,
+            "timestamp_regressions": regressions,
             "incidents_opened": len(incidents),
             "incidents_closed": len(incidents) - len(active),
             "incidents_still_open": len(active),
@@ -173,16 +199,24 @@ def read_captures(path: Path) -> Any:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("captures", type=Path)
+    parser.add_argument("captures", type=Path, nargs="?")
+    parser.add_argument("--history", type=Path, help="append to or read a local single-feed history database")
     parser.add_argument("--wire", action="store_true", help="read base64 protobuf capture manifest")
     args = parser.parse_args(argv)
+    if args.captures is None and (args.history is None or args.wire):
+        parser.error("provide captures, or --history without --wire to read a saved report")
     try:
-        captures = read_captures(args.captures)
+        captures = read_captures(args.captures) if args.captures is not None else None
         if args.wire:
             from wire_capture import decode_wire_captures
 
             captures = decode_wire_captures(captures)
-        report = replay(captures)
+        if args.history is not None:
+            from history import update_history
+
+            report = update_history(args.history, captures)
+        else:
+            report = replay(captures)
     except (OSError, ReplayError) as exc:
         print(f"replay failed: {exc}", file=sys.stderr)
         return 1
