@@ -7,16 +7,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from capture_contract import MAX_ENTITIES, MAX_SNAPSHOTS, ReplayError, obj
+
 MAX_BYTES = 2 * 1024 * 1024
-MAX_SNAPSHOTS = 1000
-MAX_ENTITIES = 2000
 VEHICLE_MAX_AGE = 90
 HEADER_MAX_AGE = 30  # Operational freshness threshold, not a header conformance rule.
 MAX_EPOCH = 253402300799  # End of year 9999; avoid unbounded integer inputs.
-
-
-class ReplayError(ValueError):
-    """Invalid or contradictory capture, not a transit service incident."""
 
 
 def object_pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -30,12 +26,6 @@ def object_pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def invalid_constant(value: str) -> None:
     raise ReplayError(f"invalid JSON constant: {value}")
-
-
-def obj(value: Any, field: str) -> dict[str, Any]:
-    if not isinstance(value, dict):
-        raise ReplayError(f"{field} must be an object")
-    return value
 
 
 def epoch(value: Any, field: str) -> int:
@@ -184,9 +174,15 @@ def read_captures(path: Path) -> Any:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("captures", type=Path)
+    parser.add_argument("--wire", action="store_true", help="read base64 protobuf capture manifest")
     args = parser.parse_args(argv)
     try:
-        report = replay(read_captures(args.captures))
+        captures = read_captures(args.captures)
+        if args.wire:
+            from wire_capture import decode_wire_captures
+
+            captures = decode_wire_captures(captures)
+        report = replay(captures)
     except (OSError, ReplayError) as exc:
         print(f"replay failed: {exc}", file=sys.stderr)
         return 1

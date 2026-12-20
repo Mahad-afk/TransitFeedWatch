@@ -13,6 +13,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements-wire.txt ruff==0.14.14
+      - run: python -c "from google.transit import gtfs_realtime_pb2"
+      - run: ruff check --select F,E9 .
       - run: python -m unittest discover -s tests -v
-      - run: python -m compileall -q transitfeedwatch.py tests
+      - run: python -m compileall -q transitfeedwatch.py capture_contract.py wire_capture.py tests examples/generate_wire_fixture.py
       - run: python transitfeedwatch.py examples/synthetic-replay.json > /tmp/report.json && diff -u examples/replay-report.json /tmp/report.json
+      - run: python examples/generate_wire_fixture.py > /tmp/wire.json && diff -u examples/synthetic-wire.json /tmp/wire.json
+      - run: python transitfeedwatch.py --wire examples/synthetic-wire.json > /tmp/wire-report.json && diff -u examples/replay-report.json /tmp/wire-report.json
