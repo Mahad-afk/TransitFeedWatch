@@ -35,7 +35,7 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(report['incidents'], [{'incident_id': 'I0001', 'entity_id': 'A', 'opened_at': AT,
             'closed_at': AT+30, 'last_stale_at': AT+15, 'stale_observations': 2, 'observed_span_seconds': 30}])
         self.assertEqual(report['summary'], {'unique_captures': 3, 'duplicate_captures_ignored': 1,
-            'baseline_stale_vehicle_flags': 2, 'incidents_opened': 1, 'incidents_closed': 1, 'incidents_still_open': 0})
+            'baseline_stale_vehicle_flags': 2, 'timestamp_regressions': 0, 'incidents_opened': 1, 'incidents_closed': 1, 'incidents_still_open': 0})
 
     def test_repeat_replay_byte_stable(self):
         self.assertEqual(json.dumps(replay(load()), sort_keys=True), json.dumps(replay(load()), sort_keys=True))

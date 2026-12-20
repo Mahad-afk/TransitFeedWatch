@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!requirements-wire.txt
+!capture_contract.py
+!transitfeedwatch.py
+!wire_capture.py
+!history.py

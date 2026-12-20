@@ -17,7 +17,72 @@ jobs:
       - run: python -c "from google.transit import gtfs_realtime_pb2"
       - run: ruff check --select F,E9 .
       - run: python -m unittest discover -s tests -v
-      - run: python -m compileall -q transitfeedwatch.py capture_contract.py wire_capture.py tests examples/generate_wire_fixture.py
+      - run: python -m compileall -q transitfeedwatch.py capture_contract.py wire_capture.py history.py tests examples/generate_wire_fixture.py
       - run: python transitfeedwatch.py examples/synthetic-replay.json > /tmp/report.json && diff -u examples/replay-report.json /tmp/report.json
       - run: python examples/generate_wire_fixture.py > /tmp/wire.json && diff -u examples/synthetic-wire.json /tmp/wire.json
       - run: python transitfeedwatch.py --wire examples/synthetic-wire.json > /tmp/wire-report.json && diff -u examples/replay-report.json /tmp/wire-report.json
+  container-smoke:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: docker build --tag transitfeedwatch:${{ github.sha }} .
+      - run: bash scripts/smoke_container.sh transitfeedwatch:${{ github.sha }}
+      - name: Fail on critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: transitfeedwatch:${{ github.sha }}
+          scan-type: image
+          scanners: vuln
+          severity: CRITICAL
+          exit-code: '1'
+          ignore-unfixed: false
+          vuln-type: os,library
+          format: table
+          version: v0.77.0
+      - name: Export the tested image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir image-export
+          docker image inspect --format '{{.Id}}' transitfeedwatch:${{ github.sha }} > image-export/image-id
+          docker save transitfeedwatch:${{ github.sha }} | gzip -1 > image-export/image.tar.gz
+          (cd image-export && sha256sum image.tar.gz > image.sha256)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: tested-image-${{ github.sha }}
+          path: image-export/
+          retention-days: 1
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: container-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: tested-image-${{ github.sha }}
+          path: image-export
+      - name: Verify and load the tested image
+        run: |
+          (cd image-export && sha256sum -c image.sha256)
+          gzip -dc image-export/image.tar.gz | docker load
+          test "$(docker image inspect --format '{{.Id}}' transitfeedwatch:${{ github.sha }})" = "$(cat image-export/image-id)"
+      - name: Publish exact tested image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${OWNER,,}/transitfeedwatch:${GITHUB_SHA}"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          docker tag "transitfeedwatch:${GITHUB_SHA}" "$image"
+          docker push "$image"
+          docker image inspect --format '{{json .RepoDigests}}' "$image"
