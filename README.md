@@ -66,7 +66,13 @@ docker run --rm --network none --read-only --cap-drop ALL \
 bash scripts/smoke_container.sh transitfeedwatch:local
 ```
 
-The CLI requires no network or listening port, so it does not need a reverse proxy or HTTP health endpoint. The multi-stage image defaults to UID 10001 and a read-only runtime with network disabled. The smoke script additionally tests a writable isolated history mount with the non-root host UID; run it as a normal user. Dependencies and CI action refs are pinned; the Python base tag is mutable, so rebuilds are not guaranteed byte-identical. CI builds, smokes and scans the image with Trivy (critical findings fail, including unfixed findings), then main's publishing job loads the same image archive, verifies its checksum and image ID, and pushes a commit-SHA tag to GHCR. No `latest` tag. Registry access depends on the package's actual visibility and authorized credentials; publication is not a deployment. For rollback use a previously verified image tag/digest and a separately backed-up history; never assume a future schema is backwards-compatible.
+The CLI requires no network or listening port, so it does not need a reverse proxy or HTTP health endpoint. The multi-stage image defaults to UID 10001 and a read-only runtime with network disabled. The smoke script additionally tests a writable isolated history mount with the non-root host UID; run it as a normal user. Dependencies and CI action refs are pinned; the Python base tag is mutable, so rebuilds are not guaranteed byte-identical. CI builds, smoke-tests and scans the image for critical vulnerabilities. A fresh runner downloads the same archive, verifies its checksum and Docker image ID, loads it and exercises replay and SQLite recovery again. Main artifacts are retained for 14 days and branch artifacts for one day. Download the trusted Actions artifact for your chosen commit, extract it into `image-export/`, and run the following from that revision as a non-root user with Docker access.
+
+```sh
+bash scripts/recover_image.sh image-export "$(git rev-parse HEAD)"
+```
+
+GHCR denied the December 20 publication attempt. When registry write access is available, run the checks workflow manually on main with `publish=true` to upload the exact tested image under its commit-SHA tag. Package publication remains outstanding until the registry accepts the push.
 
 ## Validation and next milestone
 

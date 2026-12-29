@@ -1,5 +1,13 @@
 name: TransitFeedWatch checks
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified main image to GHCR
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -44,21 +52,33 @@ jobs:
           format: table
           version: v0.77.0
       - name: Export the tested image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           mkdir image-export
           docker image inspect --format '{{.Id}}' transitfeedwatch:${{ github.sha }} > image-export/image-id
           docker save transitfeedwatch:${{ github.sha }} | gzip -1 > image-export/image.tar.gz
           (cd image-export && sha256sum image.tar.gz > image.sha256)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           name: tested-image-${{ github.sha }}
           path: image-export/
-          retention-days: 1
-  publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+          retention-days: ${{ github.ref == 'refs/heads/main' && 14 || 1 }}
+          if-no-files-found: error
+  recover:
     needs: container-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: tested-image-${{ github.sha }}
+          path: image-export
+      - run: bash scripts/recover_image.sh image-export "$GITHUB_SHA"
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    needs: recover
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
