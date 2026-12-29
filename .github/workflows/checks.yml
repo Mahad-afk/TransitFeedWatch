@@ -4,20 +4,7 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
-      recover:
-    needs: container-smoke
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: tested-image-${{ github.sha }}
-          path: image-export
-      - run: bash scripts/recover_image.sh image-export "$GITHUB_SHA"
-  publish:
+      publish:
         description: Publish the verified main image to GHCR
         type: boolean
         default: false
@@ -76,6 +63,19 @@ jobs:
           path: image-export/
           retention-days: ${{ github.ref == 'refs/heads/main' && 14 || 1 }}
           if-no-files-found: error
+  recover:
+    needs: container-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: tested-image-${{ github.sha }}
+          path: image-export
+      - run: bash scripts/recover_image.sh image-export "$GITHUB_SHA"
   publish:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
     needs: recover
